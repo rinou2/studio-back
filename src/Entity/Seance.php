@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use Symfony\Component\Serializer\Attribute\Groups;
 use App\Repository\SeanceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -13,20 +14,25 @@ class Seance
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['seance:read'])]
     private ?int $id = null;
 
     #[ORM\Column]
+    #[Groups(['seance:read'])]
     private ?\DateTimeImmutable $startAt = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['seance:read'])]
     private ?string $teacher = null;
 
     #[ORM\ManyToOne(inversedBy: 'seances')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['seance:read'])]
     private ?Discipline $discipline = null;
 
     #[ORM\ManyToOne(inversedBy: 'seances')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['seance:read'])]
     private ?Room $room = null;
 
     /**

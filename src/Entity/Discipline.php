@@ -15,22 +15,23 @@ class Discipline
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['discipline:read', 'seance:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['discipline:read'])]
+    #[Groups(['discipline:read', 'seance:read'])]
     private ?string $title = null;
 
     #[ORM\Column(type: Types::TEXT)]
-    #[Groups(['discipline:read'])]
+    #[Groups(['discipline:read', 'seance:read'])]
     private ?string $description = null;
 
     #[ORM\Column(length: 50)]
-    #[Groups(['discipline:read'])]
+    #[Groups(['discipline:read', 'seance:read'])]
     private ?string $level = null;
 
     #[ORM\Column]
-    #[Groups(['discipline:read'])]
+    #[Groups(['discipline:read', 'seance:read'])]
     private ?int $duration = null;
 
     #[ORM\ManyToOne(inversedBy: 'disciplines')]
