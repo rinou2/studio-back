@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\DisciplineRepository;
 use Doctrine\Common\Collections\ArrayCollection;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -17,19 +18,24 @@ class Discipline
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['discipline:read'])]
     private ?string $title = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Groups(['discipline:read'])]
     private ?string $description = null;
 
     #[ORM\Column(length: 50)]
+    #[Groups(['discipline:read'])]
     private ?string $level = null;
 
     #[ORM\Column]
+    #[Groups(['discipline:read'])]
     private ?int $duration = null;
 
     #[ORM\ManyToOne(inversedBy: 'disciplines')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['discipline:read'])]
     private ?Category $category = null;
 
     /**

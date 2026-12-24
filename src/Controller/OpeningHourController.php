@@ -4,65 +4,69 @@ namespace App\Controller;
 
 use App\Entity\OpeningHour;
 use App\Repository\OpeningHourRepository;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\SerializerInterface;
 
 class OpeningHourController extends AbstractController
 {
     public function __construct(
         private EntityManagerInterface $manager,
-        private OpeningHourRepository $repository
+        private OpeningHourRepository $repository,
+        private SerializerInterface $serializer
     ) {
     }
 
     #[Route('/opening-hour', name: 'opening_hour_new', methods: 'POST')]
-    public function new(): Response
+    public function new(Request $request): JsonResponse
     {
-        $openingHour = new OpeningHour();
-        $openingHour->setDay('Lundi');
-        $openingHour->setOpenAt(new DateTimeImmutable('07:00'));
-        $openingHour->setCloseAt(new DateTimeImmutable('21:00'));
+        $openingHour = $this->serializer->deserialize($request->getContent(), OpeningHour::class, 'json');
 
         $this->manager->persist($openingHour);
         $this->manager->flush();
 
-        return $this->json(
-            ['message' => "Horaire créé avec l'id {$openingHour->getId()}"]
-            );
+        $responseData = $this->serializer->serialize($openingHour, 'json', ['datetime_format' => 'H:i']);
+
+        return new JsonResponse($responseData, Response::HTTP_CREATED, [], true);
     }
 
     #[Route('/opening-hour/{id}', name: 'opening_hour_show', methods: 'GET')]
-    public function show(int $id): Response
+    public function show(int $id): JsonResponse
     {
         $openingHour = $this->repository->find($id);
         if (!$openingHour) {
             throw $this->createNotFoundException("Aucun horaire pour l'id {$id}");
         }
 
-        return $this->json(
-            ['message' => "{$openingHour->getDay()} : {$openingHour->getOpenAt()->format('H:i')} - {$openingHour->getCloseAt()->format('H:i')}"]
-        );
+        $responseData = $this->serializer->serialize($openingHour, 'json', ['datetime_format' => 'H:i']);
+
+        return new JsonResponse($responseData, Response::HTTP_OK, [], true);
     }
 
     #[Route('/opening-hour/{id}', name: 'opening_hour_edit', methods: 'PUT')]
-    public function edit(int $id): Response
+    public function edit(int $id, Request $request): JsonResponse
     {
         $openingHour = $this->repository->find($id);
         if (!$openingHour) {
             throw $this->createNotFoundException("Aucun horaire pour l'id {$id}");
         }
 
-        $openingHour->setCloseAt(new DateTimeImmutable('20:30'));
+        $this->serializer->deserialize($request->getContent(), OpeningHour::class, 'json', [AbstractNormalizer::OBJECT_TO_POPULATE => $openingHour]);
+
         $this->manager->flush();
 
-        return $this->redirectToRoute('opening_hour_show', ['id' => $openingHour->getId()]);
+        $responseData = $this->serializer->serialize($openingHour, 'json', ['datetime_format' => 'H:i']);
+
+        return new JsonResponse($responseData, Response::HTTP_OK, [], true);
     }
 
     #[Route('/opening-hour/{id}', name: 'opening_hour_delete', methods: 'DELETE')]
-    public function delete(int $id): Response
+    public function delete(int $id): JsonResponse
     {
         $openingHour = $this->repository->find($id);
         if (!$openingHour) {
@@ -72,6 +76,6 @@ class OpeningHourController extends AbstractController
         $this->manager->remove($openingHour);
         $this->manager->flush();
 
-        return $this->json(null);
+        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
     }
 }

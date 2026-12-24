@@ -8,55 +8,60 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\SerializerInterface;
 class RoomController extends AbstractController
 {
     public function __construct(
         private EntityManagerInterface $manager,
-        private RoomRepository $repository
+        private RoomRepository $repository,
+        private SerializerInterface $serializer
     ) {
     }
 
     #[Route('/room', name: 'room_new', methods: 'POST')]
-    public function new(): Response
+    public function new(Request $request): JsonResponse
     {
-        $room = new Room();
-        $room->setName('Salle Soleil');
-        $room->setCapacity(12);
+        $room = $this->serializer->deserialize($request->getContent(), Room::class, 'json');
 
         $this->manager->persist($room);
         $this->manager->flush();
 
-        return $this->json(
-            ['message' => "Salle créée avec l'id {$room->getId()}"]
-        );
+        $responseData = $this->serializer->serialize($room, 'json', ['groups' => 'room:read']);
+
+        return new JsonResponse($responseData, Response::HTTP_CREATED, [], true);
     }
 
     #[Route('/room/{id}', name: 'room_show', methods: 'GET')]
-    public function show(int $id): Response
-    {
+    public function show(int $id): JsonResponse
+    {   
         $room = $this->repository->find($id);
         if (!$room) {
             throw $this->createNotFoundException("Aucune salle pour l'id {$id}");
-        }
+        }   
 
-        return $this->json(
-            ['message' => "Salle trouvée : {$room->getName()} ({$room->getCapacity()} places)"]
-        );
+        $responseData = $this->serializer->serialize($room, 'json', ['groups' => 'room:read']);
+
+        return new JsonResponse($responseData, Response::HTTP_OK, [], true);
     }
 
     #[Route('/room/{id}', name: 'room_edit', methods: 'PUT')]
-    public function edit(int $id): Response
+    public function edit(int $id, Request $request): JsonResponse
     {
         $room = $this->repository->find($id);
         if (!$room) {
             throw $this->createNotFoundException("Aucune salle pour l'id {$id}");
         }
 
-        $room->setCapacity(14);
+        $this->serializer->deserialize($request->getContent(), Room::class, 'json', [AbstractNormalizer::OBJECT_TO_POPULATE => $room]);
+
         $this->manager->flush();
 
-        return $this->redirectToRoute('room_show', ['id' => $room->getId()]);
+        $responseData = $this->serializer->serialize($room, 'json', ['groups' => 'room:read']);
+
+        return new JsonResponse($responseData, Response::HTTP_OK, [], true);
     }
 
     #[Route('/room/{id}', name: 'room_delete', methods: 'DELETE')]
